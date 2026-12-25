@@ -51,8 +51,8 @@ def parse_cert_file(name, data, pfx_password):
     if lower.endswith((".pfx", ".p12")):
         try:
             key, cert, extra = pkcs12.load_key_and_certificates(data, _pw(pfx_password))
-        except ValueError as e:
-            raise ConvertError(f"{name}: could not open PFX/P12 - wrong password or damaged file ({e}).")
+        except ValueError:
+            raise ConvertError(f"{name}: could not open PFX/P12 - wrong password or damaged file.") from None
         certs = ([cert] if cert else []) + list(extra or [])
         return certs, key
 
@@ -61,14 +61,14 @@ def parse_cert_file(name, data, pfx_password):
             if b"-----BEGIN" in data:
                 return pkcs7.load_pem_pkcs7_certificates(data), None
             return pkcs7.load_der_pkcs7_certificates(data), None
-        except ValueError as e:
-            raise ConvertError(f"{name}: not a valid PKCS#7 bundle ({e}).")
+        except ValueError:
+            raise ConvertError(f"{name}: not a valid PKCS#7 bundle.") from None
 
     if b"-----BEGIN CERTIFICATE-----" in data:
         try:
             return x509.load_pem_x509_certificates(data), None
-        except ValueError as e:
-            raise ConvertError(f"{name}: invalid PEM certificate ({e}).")
+        except ValueError:
+            raise ConvertError(f"{name}: invalid PEM certificate.") from None
 
     # Binary DER: try certificate, then PKCS#7
     try:
@@ -91,13 +91,12 @@ def parse_key_file(name, data, password):
     if b"-----BEGIN" in data:
         loaders.append(lambda: serialization.load_pem_private_key(data, pw))
     loaders.append(lambda: serialization.load_der_private_key(data, pw))
-    last = None
     for load in loaders:
         try:
             return load()
-        except (ValueError, TypeError) as e:
-            last = e
-    raise ConvertError(f"{name}: could not read the private key - wrong passphrase or unsupported format ({last}).")
+        except (ValueError, TypeError):
+            pass
+    raise ConvertError(f"{name}: could not read the private key - wrong passphrase or unsupported format.")
 
 
 # ------------------------------------------------------------- analysis ---
