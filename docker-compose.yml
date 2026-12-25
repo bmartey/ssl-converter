@@ -1,0 +1,14 @@
+services:
+  ssl-converter:
+    build: .
+    image: ssl-converter:latest
+    container_name: ssl-converter
+    restart: unless-stopped
+    # Bound to this PC only - not reachable from the network
+    ports:
+      - "127.0.0.1:8097:8000"
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true

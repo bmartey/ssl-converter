@@ -1,0 +1,88 @@
+# SSL Converter
+
+[![Tests](https://github.com/bmartey/ssl-converter/actions/workflows/tests.yml/badge.svg)](https://github.com/bmartey/ssl-converter/actions/workflows/tests.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+A small local web app that converts SSL/TLS certificates and private keys between formats. For example: turn the `.cer` files and `.txt` key you were given on Windows into `.crt` + `.key` for Nginx or Apache, build a `.pfx` for IIS or Azure, or a `combined.pem` for HAProxy. It also checks that the key matches the certificate, puts the chain in the right order, and warns about a missing intermediate or an expired certificate.
+
+**Private keys never leave your computer.** Everything is processed in memory. Uploaded files and keys are never written to disk or logged, and the app only answers on `127.0.0.1`.
+
+## Start it
+Requires Docker (Docker Desktop on Windows or macOS, or Docker Engine on Linux).
+
+```bash
+git clone https://github.com/bmartey/ssl-converter.git
+cd ssl-converter
+docker compose up -d --build
+```
+
+Then open **http://localhost:8097**.
+
+To stop it: `docker compose down`.
+
+## Use it
+1. **Upload** the certificate files. Select the server and intermediate certificates together. Accepted inputs:
+   - PEM or DER `.cer`, `.crt`, `.pem`, `.der`
+   - `.p7b` bundles
+   - a `.pfx` / `.p12`, which already includes the key (enter its password)
+2. **Upload the private key**, if you have it separately: PEM or DER, including a key saved as `.txt` on Windows. Enter its passphrase if it's encrypted.
+3. **Choose outputs**, or click a preset:
+
+   | Preset | Produces |
+   |---|---|
+   | Ubuntu Nginx / Apache | `.crt`, `fullchain.crt`, `.key` |
+   | Windows / IIS | `.pfx` (key + cert + chain) |
+   | HAProxy | `combined.pem` (key + full chain) |
+   | Everything | every format; ones that can't be built are skipped with a note |
+
+4. Click **Convert & download ZIP**. The page shows the certificate details (names, issuer, expiry), confirms the key matches the certificate, and warns about a missing intermediate or an expired certificate.
+
+The ZIP also contains `INSTALL-NOTES.txt` with the Nginx, Apache and IIS install steps.
+
+## Output formats
+| Option | File | Use |
+|---|---|---|
+| .crt (PEM) | `name.crt` | Linux, Nginx, Apache |
+| .pem | `name.pem` | Same as .crt, different extension |
+| .cer (PEM) | `name.cer` | Windows "Base-64 encoded X.509" |
+| .cer (DER) | `name-der.cer` | Windows "DER encoded binary X.509" |
+| .der | `name.der` | Java, network appliances |
+| fullchain.crt | `name.fullchain.crt` | Server + intermediate, recommended for Nginx/Apache |
+| intermediate.crt | `intermediate.crt` | The intermediate on its own |
+| ca-bundle.crt | `name.ca-bundle.crt` | Intermediates only (Apache `SSLCertificateChainFile`) |
+| fullchain with root | `name.fullchain-with-root.crt` | Only if a root was uploaded |
+| .p7b (PEM / DER) | `name.p7b` | PKCS#7 bundle for Windows and Tomcat |
+| .key (PKCS#8) | `name.key` | `BEGIN PRIVATE KEY`, standard on Linux |
+| .key (traditional) | `name.traditional.key` | `BEGIN RSA PRIVATE KEY`, for older software |
+| .key.der | `name.key.der` | Binary key |
+| encrypted .key | `name.encrypted.key` | Password-protected key |
+| .pfx / .p12 | `name.pfx` | Windows, IIS, Azure |
+| .pfx (legacy) | `name-legacy.pfx` | Windows Server 2016 and older (3DES) |
+| combined.pem | `name.combined.pem` | Key + full chain in one file (HAProxy) |
+
+## Security notes
+- The port is bound to `127.0.0.1` only. Don't change it to `0.0.0.0`: private keys pass through this app.
+- The container runs as a non-root user with a read-only filesystem.
+- Delete downloaded ZIPs once the files are installed, since they can contain an unencrypted private key.
+
+## Files
+| File | Purpose |
+|---|---|
+| `app.py` | Flask app; all conversion uses the Python `cryptography` library |
+| `templates/index.html` | The web page |
+| `Dockerfile`, `docker-compose.yml` | Container build and run |
+| `SSL_CONVERSION_STEPS.md` | Manual OpenSSL steps on Ubuntu, without this app |
+| `tests/test_convert.py` | Offline tests with throwaway certificates |
+
+## Tests
+Offline, with throwaway certificates made by the test itself:
+
+```bash
+docker build -t ssl-converter:test .
+docker run --rm --network none --read-only -v "$PWD/tests:/t:ro" --entrypoint python ssl-converter:test -u /t/test_convert.py
+```
+
+## Contributing and security
+See [CONTRIBUTING](.github/CONTRIBUTING.md). Report a security problem privately, as in [SECURITY](.github/SECURITY.md). Never put a real private key in an issue.
+
+## Licence
+MIT. See [LICENSE](LICENSE).

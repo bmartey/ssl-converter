@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SSL Converter</title>
+<style>
+  :root{--ink:#1c2433;--muted:#5d6779;--line:#dfe3ea;--bg:#f4f6f9;--card:#fff;--accent:#1f3864;--ok:#1d7a46;--warn:#9a6200;--bad:#b42318}
+  *{box-sizing:border-box}
+  body{margin:0;font:15px/1.5 "Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+  header{background:var(--accent);color:#fff;padding:18px 28px}
+  header h1{margin:0;font-size:20px;font-weight:600}
+  header p{margin:2px 0 0;opacity:.8;font-size:13px}
+  main{max-width:980px;margin:24px auto;padding:0 20px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:20px 22px;margin-bottom:18px}
+  h2{font-size:15px;margin:0 0 12px;color:var(--accent);text-transform:uppercase;letter-spacing:.04em}
+  label.field{display:block;margin:10px 0 4px;font-weight:600;font-size:13px}
+  .hint{color:var(--muted);font-size:12.5px;margin:2px 0 0}
+  input[type=file],input[type=text],input[type=password]{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:6px;font:inherit;background:#fff}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .groups{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  fieldset{border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin:0}
+  legend{font-weight:600;font-size:13px;padding:0 4px}
+  .opt{display:flex;gap:8px;align-items:flex-start;margin:6px 0;font-size:13.5px;cursor:pointer}
+  .opt input{margin-top:4px}
+  .opt small{display:block;color:var(--muted);font-size:12px}
+  .presets{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+  button{font:inherit;border-radius:6px;cursor:pointer}
+  .preset{background:#eef2f8;border:1px solid var(--line);padding:5px 12px;font-size:13px}
+  .preset:hover{background:#e1e8f3}
+  .go{background:var(--accent);color:#fff;border:0;padding:11px 26px;font-weight:600;font-size:15px}
+  .go:disabled{opacity:.6;cursor:wait}
+  .msg{padding:10px 14px;border-radius:6px;margin:10px 0;font-size:14px}
+  .msg.err{background:#fdecea;color:var(--bad)} .msg.warn{background:#fff6e0;color:var(--warn)} .msg.ok{background:#e8f5ee;color:var(--ok)}
+  table{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:6px}
+  td,th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+  th{color:var(--muted);font-weight:600;width:150px}
+  .tag{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;font-weight:600}
+  .tag.ok{background:#e8f5ee;color:var(--ok)} .tag.bad{background:#fdecea;color:var(--bad)}
+  code{background:#f0f2f5;padding:1px 5px;border-radius:4px;font-size:12.5px}
+  ul.files{columns:2;margin:6px 0 0;padding-left:18px;font-size:13.5px}
+  .note{font-size:12.5px;color:var(--muted)}
+  @media(max-width:760px){.row,.groups{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1>SSL Certificate &amp; Key Converter</h1>
+  <p>Runs locally. Files are processed in memory and never stored.</p>
+</header>
+<main>
+<form id="f">
+  <section class="card">
+    <h2>1. Upload</h2>
+    <label class="field">Certificate files</label>
+    <input type="file" name="certs" multiple accept=".cer,.crt,.pem,.der,.p7b,.p7c,.pfx,.p12,.txt">
+    <p class="hint">Server + intermediate certificates (select several). Accepts PEM or DER <code>.cer/.crt/.pem/.der</code>, <code>.p7b</code> bundles, or a <code>.pfx/.p12</code> (which already includes the key). The tool works out which certificate is which.</p>
+    <div class="row">
+      <div>
+        <label class="field">Private key (optional if using a PFX)</label>
+        <input type="file" name="key" accept=".key,.txt,.pem,.der">
+        <p class="hint">PEM or DER, including a key saved as <code>.txt</code> on Windows.</p>
+      </div>
+      <div>
+        <label class="field">Key passphrase (if encrypted)</label>
+        <input type="password" name="key_password" autocomplete="off">
+        <label class="field">PFX / P12 password (if uploading one)</label>
+        <input type="password" name="pfx_password" autocomplete="off">
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>2. Choose outputs</h2>
+    <div class="presets">
+      <button type="button" class="preset" data-p="crt,fullchain,key_pkcs8">Ubuntu Nginx / Apache</button>
+      <button type="button" class="preset" data-p="pfx">Windows / IIS</button>
+      <button type="button" class="preset" data-p="combined">HAProxy</button>
+      <button type="button" class="preset" data-p="*">Everything</button>
+      <button type="button" class="preset" data-p="">Clear</button>
+    </div>
+    <div class="groups">
+      <fieldset><legend>Server certificate</legend>
+        <label class="opt"><input type="checkbox" name="out" value="crt"><span>.crt (PEM)<small>Linux, Nginx, Apache</small></span></label>
+        <label class="opt"><input type="checkbox" name="out" value="pem"><span>.pem<small>Same content, .pem extension</small></span></label>
+        <label class="opt"><input type="checkbox" name="out" value="cer_pem"><span>.cer (PEM / Base64)<small>Windows "Base-64 X.509"</small></span></label>
+        <label class="opt"><input type="checkbox" name="out" value="cer_der"><span>.cer (DER / binary)<small>Windows "DER encoded binary"</small></span></label>
+        <label class="opt"><input type="checkbox" name="out" value="der"><span>.der<small>Binary, Java and appliances</small></span></label>
+      </fieldset>
+      <fieldset><legend>Chain &amp; bundles</legend>
+        <label class="opt"><input type="checkbox" name="out" value="fullchain"><span>fullchain.crt<small>Server + intermediate (recommended)</small></span></label>
+        <label class="opt"><input type="checkbox" name="out" value="intermediate"><span>intermediate.crt<small>Intermediate(s) on their own</small></span></label>
+        <label class="opt"><input type="checkbox" name="out" value="chain"><span>ca-bundle.crt<small>Intermediates only, for Apache SSLCertificateChainFile</small></span></label>
+        <label class="opt"><input type="checkbox" name="out" value="fullchain_root"><span>fullchain with root<small>Only if the root was uploaded</small></span></label>
+        <label class="opt"><input type="checkbox" name="out" value="p7b_pem"><span>.p7b (PEM)<small>PKCS#7, Windows/Tomcat</small></span></label>
+        <label class="opt"><input type="checkbox" name="out" value="p7b_der"><span>.p7b (DER)</span></label>
+      </fieldset>
+      <fieldset><legend>Private key &amp; packages</legend>
+        <label class="opt"><input type="checkbox" name="out" value="key_pkcs8"><span>.key (PEM PKCS#8, no password)<small>BEGIN PRIVATE KEY - standard for Linux</small></span></label>
+        <label class="opt"><input type="checkbox" name="out" value="key_trad"><span>.key (traditional PEM)<small>BEGIN RSA/EC PRIVATE KEY - older software</small></span></label>
+        <label class="opt"><input type="checkbox" name="out" value="key_der"><span>.key.der (binary)</span></label>
+        <label class="opt"><input type="checkbox" name="out" value="key_enc"><span>encrypted .key<small>Needs output password</small></span></label>
+        <label class="opt"><input type="checkbox" name="out" value="pfx"><span>.pfx / .p12<small>Key + cert + chain, Windows/IIS/Azure</small></span></label>
+        <label class="opt"><input type="checkbox" name="out" value="pfx_legacy"><span>.pfx (legacy 3DES)<small>Server 2016 and older; needs password</small></span></label>
+        <label class="opt"><input type="checkbox" name="out" value="combined"><span>combined.pem<small>Key + full chain in one file</small></span></label>
+      </fieldset>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>3. Options</h2>
+    <div class="row">
+      <div>
+        <label class="field">Output file name</label>
+        <input type="text" name="basename" placeholder="Defaults to the certificate's common name">
+      </div>
+      <div>
+        <label class="field">Output password (PFX / encrypted key)</label>
+        <input type="password" name="out_password" autocomplete="new-password">
+        <p class="hint">Leave empty for an unprotected PFX.</p>
+      </div>
+    </div>
+    <p style="margin:18px 0 0"><button class="go" id="go">Convert &amp; download ZIP</button></p>
+    <div id="status"></div>
+  </section>
+</form>
+
+<section class="card" id="result" hidden>
+  <h2>Result</h2>
+  <div id="resbody"></div>
+</section>
+<p class="note">Delete downloaded ZIPs once installed: they can contain an unencrypted private key.</p>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const boxes = () => [...document.querySelectorAll('input[name=out]')];
+document.querySelectorAll('.preset').forEach(b => b.onclick = () => {
+  const p = b.dataset.p, set = p === '*' ? null : new Set(p.split(',').filter(Boolean));
+  boxes().forEach(x => x.checked = set === null ? true : set.has(x.value));
+});
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function certTable(c, title){
+  const exp = c.expired ? '<span class="tag bad">EXPIRED</span>' : `<span class="tag ok">${c.days_left} days left</span>`;
+  return `<table><tr><th>${title}</th><td><b>${esc(c.subject)}</b></td></tr>
+    <tr><th>Issued by</th><td>${esc(c.issuer)}</td></tr>
+    <tr><th>Valid</th><td>${c.not_before} to ${c.not_after} ${exp}</td></tr>
+    ${c.sans.length ? `<tr><th>Names (SAN)</th><td>${c.sans.map(esc).join(', ')}</td></tr>` : ''}
+    <tr><th>SHA-256</th><td><code>${c.sha256}</code></td></tr></table>`;
+}
+$('#f').onsubmit = async e => {
+  e.preventDefault();
+  const go = $('#go'), st = $('#status');
+  go.disabled = true; st.innerHTML = '<div class="msg">Converting...</div>';
+  try {
+    const r = await fetch('/convert', {method:'POST', body:new FormData(e.target)});
+    const d = await r.json();
+    if (!d.ok) { st.innerHTML = `<div class="msg err">${esc(d.error)}</div>`; $('#result').hidden = true; return; }
+    st.innerHTML = '<div class="msg ok">Done - your ZIP is downloading.</div>';
+    let h = certTable(d.leaf, 'Server cert');
+    d.intermediates.forEach((c,i) => h += certTable(c, 'Intermediate' + (d.intermediates.length > 1 ? ' ' + (i+1) : '')));
+    d.roots.forEach(c => h += certTable(c, 'Root'));
+    if (d.key) h += `<table><tr><th>Private key</th><td>${esc(d.key)} ${d.key_match ? '<span class="tag ok">matches certificate</span>' : ''}</td></tr></table>`;
+    d.warnings.forEach(w => h += `<div class="msg warn">${esc(w)}</div>`);
+    h += `<p style="margin:14px 0 0"><b>Files in ${esc(d.zip_name)}</b></p><ul class="files">${d.files.map(f => `<li>${esc(f)}</li>`).join('')}</ul>`;
+    $('#resbody').innerHTML = h; $('#result').hidden = false;
+    const bin = Uint8Array.from(atob(d.zip_b64), c => c.charCodeAt(0));
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([bin], {type:'application/zip'}));
+    a.download = d.zip_name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  } catch (err) {
+    st.innerHTML = `<div class="msg err">${esc(err)}</div>`;
+  } finally { go.disabled = false; }
+};
+</script>
+</body>
+</html>

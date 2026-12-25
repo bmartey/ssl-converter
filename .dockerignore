@@ -1,0 +1,12 @@
+*.md
+*.zip
+*.pfx
+*.p12
+*.key
+*.cer
+*.crt
+*.pem
+*.txt
+!requirements.txt
+__pycache__
+.git
