@@ -1,10 +1,12 @@
 # SSL Converter
 
-[![Tests](https://github.com/bmartey/ssl-converter/actions/workflows/tests.yml/badge.svg)](https://github.com/bmartey/ssl-converter/actions/workflows/tests.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Tests](https://github.com/bmartey/ssl-converter/actions/workflows/tests.yml/badge.svg)](https://github.com/bmartey/ssl-converter/actions/workflows/tests.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE) [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/bmartey/ssl-converter/badge)](https://scorecard.dev/viewer/?uri=github.com/bmartey/ssl-converter)
 
 A small local web app that converts SSL/TLS certificates and private keys between formats. For example: turn the `.cer` files and `.txt` key you were given on Windows into `.crt` + `.key` for Nginx or Apache, build a `.pfx` for IIS or Azure, or a `combined.pem` for HAProxy. It also checks that the key matches the certificate, puts the chain in the right order, and warns about a missing intermediate or an expired certificate.
 
 **Private keys never leave your computer.** Everything is processed in memory. Uploaded files and keys are never written to disk or logged, and the app only answers on `127.0.0.1`.
+
+![SSL Converter after converting an example certificate: the names, expiry dates and fingerprints it read, its warnings, and the files in the ZIP](docs/screenshot-result.jpg)
 
 ## Start it
 Requires Docker (Docker Desktop on Windows or macOS, or Docker Engine on Linux).
@@ -80,6 +82,18 @@ Offline, with throwaway certificates made by the test itself:
 docker build -t ssl-converter:test .
 docker run --rm --network none --read-only -v "$PWD/tests:/t:ro" --entrypoint python ssl-converter:test -u /t/test_convert.py
 ```
+
+## Related tools
+
+More small open tools by the same author:
+
+- [AI Memory Starter Kit](https://github.com/bmartey/ai-memory-starter-kit): a memory for your AI coding assistant that lasts between chats
+- [External Security Check](https://github.com/bmartey/external-security-check): a read-only outside check of a live website
+- [Local Release Pipeline](https://github.com/bmartey/local-release-pipeline): CI, staging and release for small web apps, from your own computer
+- [Clean GitHub Copy](https://github.com/bmartey/clean-github-copy): publish a clean, general copy of a private project
+- [Secure App Starter](https://github.com/bmartey/secure-app-starter): security standards, an app checklist and passkey sign-in
+- [Agent Skills](https://github.com/bmartey/agent-skills): skills that let an AI coding agent run these tools for you
+- [Domain Search](https://github.com/bmartey/domain-search): find your hostnames and watch their certificates and uptime
 
 ## Contributing and security
 See [CONTRIBUTING](.github/CONTRIBUTING.md). Report a security problem privately, as in [SECURITY](.github/SECURITY.md). Never put a real private key in an issue.
