@@ -388,7 +388,8 @@ def convert():
     except ConvertError as e:
         return jsonify({"ok": False, "error": str(e)}), 400
     except Exception as e:  # pragma: no cover
-        return jsonify({"ok": False, "error": f"Unexpected error: {e}"}), 500
+        app.logger.error("convert failed: %s", type(e).__name__)   # the type only: never the files or keys
+        return jsonify({"ok": False, "error": "Unexpected error. Check the files and passwords, then try again."}), 500
 
 
 @app.errorhandler(413)
