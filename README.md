@@ -21,6 +21,25 @@ Then open **http://localhost:8097**.
 
 To stop it: `docker compose down`.
 
+### Or run the ready-made image (no clone, no build)
+From version 1.0.1, each release is also published as a container image, built, tested and scanned by GitHub Actions:
+
+```bash
+docker run -d --name ssl-converter --restart unless-stopped \
+  -p 127.0.0.1:8097:8000 --read-only --tmpfs /tmp --security-opt no-new-privileges:true \
+  ghcr.io/bmartey/ssl-converter:1.0
+```
+
+Then open **http://localhost:8097**. To stop it: `docker rm -f ssl-converter`. The tag `1.0` follows the newest 1.0.x release; use an exact version such as `1.0.1` to stay on one.
+
+To check that an image was built from this repository by its release workflow (needs the [GitHub CLI](https://cli.github.com/)):
+
+```bash
+gh attestation verify oci://ghcr.io/bmartey/ssl-converter:1.0 --owner bmartey
+```
+
+Each image also carries a signed list of everything inside it (an SBOM, CycloneDX format).
+
 ## Use it
 1. **Upload** the certificate files. Select the server and intermediate certificates together. Accepted inputs:
    - PEM or DER `.cer`, `.crt`, `.pem`, `.der`
